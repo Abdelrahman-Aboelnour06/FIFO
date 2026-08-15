@@ -117,6 +117,16 @@ pass/fail scoreboard.
 | `ADDR` (localparam) | `FIFO`, `FIFO_memory` | `$clog2(DEPTH)`, derived automatically |
 | `ADDR` | `FIFO_wptr_full`, `FIFO_rptr_empty`, `binary_to_gray` (as `WIDTH=ADDR+1`) | Pointer width, passed down explicitly from `FIFO` |
 
+### `two_ff_sync.v` — CDC synchronizer
+A generic, bit-parallel 2-flip-flop synchronizer: each bit of `sig_in` is
+sampled through two back-to-back registers (`q1`, `q2`) clocked on
+`clk_dst`, with `sig_out = q2`. This is the standard first line of defense
+against metastability when a signal crosses into a new clock domain — by
+the time a value reaches `q2`, any metastable state from the first stage
+has had a full clock period to resolve. `FIFO.v` instantiates one copy per
+direction (`sync_w2r`, `sync_r2w`), each `ADDR+1` bits wide, to move the
+Gray-coded pointers between domains.
+
 ## Module Map
 
 | File | Role |
@@ -126,13 +136,5 @@ pass/fail scoreboard.
 | `FIFO_wptr_full.v` | Write-domain pointer counter + Gray conversion + `full` detection |
 | `FIFO_rptr_empty.v` | Read-domain pointer counter + Gray conversion + `empty` detection |
 | `binary_to_gray.v` | Combinational binary-to-Gray converter (shared by both pointer domains) |
+| `two_ff_sync.v` | Generic 2-flip-flop CDC synchronizer, one instance per pointer direction |
 | `FIFO_tb.v` | Dual-clock testbench exercising write/read/interleaved operation |
-
-## Dependency Note
-
-`FIFO.v` instantiates a module called `two_ff_sync` (parameterized by
-width, ports `clk_dst`, `rst_n`, `sig_in`, `sig_out`) for both CDC
-synchronizers, but **no `two_ff_sync.v` file was included** in this
-upload. It needs to be a standard 2-stage flip-flop synchronizer
-(`sig_in` sampled twice on `clk_dst`, `rst_n`-resettable) for the design
-to elaborate.
